@@ -1,0 +1,119 @@
+
+<style>
+  .quiz-wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .progress-bar { height: 6px; background: var(--color-background-secondary); border-radius: 99px; margin-bottom: 1.5rem; overflow: hidden; }
+  .progress-fill { height: 100%; background: #5DCAA5; border-radius: 99px; transition: width 0.4s ease; }
+  .question-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+  .q-label { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 0.5rem; }
+  .q-text { font-size: 16px; font-weight: 500; color: var(--color-text-primary); line-height: 1.5; margin-bottom: 1.25rem; }
+  .choice { display: block; width: 100%; text-align: left; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 8px; font-size: 14px; cursor: pointer; color: var(--color-text-primary); transition: background 0.15s; }
+  .choice:hover:not(:disabled) { background: var(--color-background-tertiary); }
+  .choice.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .choice.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+  .choice:disabled { cursor: default; }
+  .feedback { font-size: 14px; margin-top: 8px; padding: 8px 12px; border-radius: var(--border-radius-md); }
+  .feedback.correct { background: #EAF3DE; color: #27500A; }
+  .feedback.wrong { background: #FCEBEB; color: #501313; }
+  .next-btn { margin-top: 1rem; background: #1D9E75; color: white; border: none; border-radius: var(--border-radius-md); padding: 10px 24px; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .next-btn:hover { background: #0F6E56; }
+  .score-card { text-align: center; padding: 2rem 1rem; }
+  .score-num { font-size: 48px; font-weight: 500; color: #1D9E75; }
+  .score-msg { font-size: 16px; color: var(--color-text-secondary); margin: 0.5rem 0 1.5rem; }
+  .restart-btn { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 10px 24px; font-size: 14px; cursor: pointer; color: var(--color-text-primary); }
+  .restart-btn:hover { background: var(--color-background-tertiary); }
+  .stars { font-size: 28px; margin: 0.5rem 0; }
+</style>
+
+<div class="quiz-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+  <div id="quiz-body"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "What does our brain help us do when we have a habit, like brushing our teeth?",
+    choices: ["It makes us forget to do it", "It helps us do it without thinking much", "It makes it harder to do every time"],
+    answer: 1,
+    feedback: "Our brain makes habits happen automatically so we save energy and time!"
+  },
+  {
+    q: "What is it called when your brain changes and grows by learning new things?",
+    choices: ["Neuroplasticity", "Hibernation", "Memory loss"],
+    answer: 0,
+    feedback: "Neuroplasticity means your brain can always keep growing and learning — at any age!"
+  },
+  {
+    q: "Which of these helps keep your brain healthy?",
+    choices: ["Skipping sleep and eating junk food", "Eating healthy food, playing, and getting enough sleep", "Watching TV all day without moving"],
+    answer: 1,
+    feedback: "Healthy food, play, and good sleep are all brain superpowers!"
+  },
+  {
+    q: "What happens to our brain when we are sleeping?",
+    choices: ["It completely shuts off", "It stops working until morning", "It stays busy helping us remember things and keeping our body working"],
+    answer: 2,
+    feedback: "The brain never rests — even at night it's hard at work!"
+  },
+  {
+    q: "If we have too much stress, what can happen?",
+    choices: ["It can be hard to pay attention and remember things", "Our brain grows faster", "We feel calm and happy"],
+    answer: 0,
+    feedback: "Too much stress makes it harder to focus and remember. Taking care of stress keeps our brain healthy and clear!"
+  }
+];
+
+let current = 0, score = 0, answered = false;
+
+function render() {
+  const body = document.getElementById('quiz-body');
+  const prog = document.getElementById('progress');
+
+  if (current >= questions.length) {
+    prog.style.width = '100%';
+    const msgs = ['Great try! Keep learning!', 'Good job, brain champion!', 'Amazing work, superstar!', 'Fantastic! Your brain is shining!', 'Perfect score! You rock!'];
+    const stars = ['⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐'];
+    body.innerHTML = `<div class="question-card score-card">
+      <div class="stars">${stars[score-1] || '⭐'}</div>
+      <div class="score-num">${score} / ${questions.length}</div>
+      <div class="score-msg">${msgs[score-1] || 'Keep practicing!'}</div>
+      <button class="restart-btn" onclick="restart()">Try again</button>
+    </div>`;
+    return;
+  }
+
+  prog.style.width = ((current / questions.length) * 100) + '%';
+  const q = questions[current];
+  answered = false;
+
+  body.innerHTML = `<div class="question-card">
+    <div class="q-label">Question ${current + 1} of ${questions.length}</div>
+    <div class="q-text">${q.q}</div>
+    ${q.choices.map((c, i) => `<button class="choice" id="c${i}" onclick="pick(${i})">${c}</button>`).join('')}
+    <div id="feedback"></div>
+  </div>`;
+}
+
+function pick(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const btns = document.querySelectorAll('.choice');
+  btns.forEach(b => b.disabled = true);
+  const fb = document.getElementById('feedback');
+  if (i === q.answer) {
+    document.getElementById('c'+i).classList.add('correct');
+    fb.innerHTML = `<div class="feedback correct">✓ Correct! ${q.feedback}</div><button class="next-btn" onclick="next()">Next →</button>`;
+    score++;
+  } else {
+    document.getElementById('c'+i).classList.add('wrong');
+    document.getElementById('c'+q.answer).classList.add('correct');
+    fb.innerHTML = `<div class="feedback wrong">Not quite. ${q.feedback}</div><button class="next-btn" onclick="next()">Next →</button>`;
+  }
+}
+
+function next() { current++; render(); }
+function restart() { current = 0; score = 0; render(); }
+
+render();
+</script>
